@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:makeup_booking_app/core/theme/app_theme.dart';
 import 'package:makeup_booking_app/core/widgets/connectivity_gate.dart';
-import 'package:makeup_booking_app/features/artist/presentation/screen/artist_list_screen.dart';
+import 'package:makeup_booking_app/features/auth/presentation/role_router.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,7 +33,7 @@ class MyApp extends StatelessWidget {
       title: 'Makeup Artist Booking',
       theme: AppTheme.dark,
       builder: (context, child) => ConnectivityGate(child: child!),
-      home: const ArtistListScreen(),
+      home: const RoleRouter(),
     );
   }
 }

@@ -1,0 +1,120 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:makeup_booking_app/features/artist/domain/entity/artist.dart';
+import 'package:makeup_booking_app/features/artist/presentation/provider/artist_provider.dart';
+import 'package:makeup_booking_app/features/artist_home/presentation/provider/managed_artists_provider.dart';
+import 'package:makeup_booking_app/features/auth/domain/entity/artist_user.dart';
+import 'package:makeup_booking_app/features/auth/domain/entity/base_user.dart';
+import 'package:makeup_booking_app/features/auth/domain/entity/customer_user.dart';
+import 'package:makeup_booking_app/features/auth/presentation/provider/auth_provider.dart';
+import 'package:makeup_booking_app/features/auth/presentation/role_router.dart';
+
+const _artist = ArtistUser(
+  uid: 'u1',
+  phoneNumber: '+919100000001',
+  providerId: 'provider-1',
+  artistIds: ['artist-1'],
+);
+
+const _customer = CustomerUser(uid: 'u2', phoneNumber: '+919100000009');
+
+const _profile = Artist(
+  id: 'artist-1',
+  name: 'Priya Nair',
+  bio: '',
+  city: 'Kochi',
+  imageUrl: '',
+  rating: 0,
+  reviewCount: 0,
+  serviceModes: [ServiceMode.studio],
+  services: [],
+  isActive: false,
+);
+
+Widget _app({
+  required Future<BaseUser?> Function() user,
+  List<Artist> managed = const [_profile],
+}) {
+  return ProviderScope(
+    overrides: [
+      currentUserProvider.overrideWith((ref) => user()),
+      artistsProvider.overrideWith((ref) async => <Artist>[]),
+      managedArtistsProvider.overrideWith((ref) async => managed),
+    ],
+    child: const MaterialApp(home: RoleRouter()),
+  );
+}
+
+void main() {
+  testWidgets('nobody logged in browses artists', (tester) async {
+    await tester.pumpWidget(_app(user: () async => null));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Makeup Artists'), findsOneWidget);
+    expect(find.text('My studio'), findsNothing);
+  });
+
+  testWidgets('a customer browses artists', (tester) async {
+    await tester.pumpWidget(_app(user: () async => _customer));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Makeup Artists'), findsOneWidget);
+    expect(find.text('My studio'), findsNothing);
+  });
+
+  testWidgets('an artist lands on their own home', (tester) async {
+    await tester.pumpWidget(_app(user: () async => _artist));
+    await tester.pumpAndSettle();
+
+    expect(find.text('My studio'), findsOneWidget);
+    expect(find.text('Makeup Artists'), findsNothing);
+    expect(find.text('Priya Nair'), findsOneWidget);
+    expect(find.text('Hidden from customers'), findsOneWidget);
+    expect(find.text('Booking requests will appear here.'), findsOneWidget);
+  });
+
+  testWidgets('an artist can still browse as a customer', (tester) async {
+    await tester.pumpWidget(_app(user: () async => _artist));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Browse as a customer'));
+    await tester.tap(find.text('Browse as a customer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Makeup Artists'), findsOneWidget);
+  });
+
+  testWidgets('an artist with no linked profile is told so', (tester) async {
+    await tester.pumpWidget(
+      _app(user: () async => _artist, managed: const []),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('No artist profile is linked'), findsOneWidget);
+  });
+
+  testWidgets('shows a spinner while the role is looked up', (tester) async {
+    await tester.pumpWidget(_app(user: () async {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      return _customer;
+    }));
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Makeup Artists'), findsNothing);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Makeup Artists'), findsOneWidget);
+  });
+
+  testWidgets('a failed lookup shows a retry, not the customer screen',
+      (tester) async {
+    await tester.pumpWidget(_app(user: () async => throw StateError('boom')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining("couldn't check your account"), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Makeup Artists'), findsNothing);
+  });
+}

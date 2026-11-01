@@ -54,6 +54,9 @@ const artists = [
       },
     ],
     contactPhone: '9876543210',
+    // The number Priya signs in to the app with, which makes her an artist
+    // there. Fictional; it exists only inside the emulator.
+    loginPhone: '+919100000001',
     instagram: 'priya.makeup',
     notes: 'Prefers weekday bookings.',
   },
@@ -167,6 +170,8 @@ for (const a of artists) {
     city: a.city,
     commissionRate: a.commissionRate,
     repeatCommissionRate: a.repeatCommissionRate,
+    ownerPhone: a.loginPhone ?? '',
+    artistIds: [a.id],
     createdAt: now,
     updatedAt: now,
   });

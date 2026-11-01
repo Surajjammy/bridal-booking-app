@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:makeup_booking_app/core/config/app_config.dart';
 import 'package:makeup_booking_app/core/utils/formatters.dart';
+import 'package:makeup_booking_app/core/utils/phone_number.dart';
 import 'package:makeup_booking_app/features/artist/domain/entity/artist.dart';
 
 import '../../../../app/admin_routes.dart';
@@ -14,6 +15,7 @@ import '../../../../core/widgets/section_card.dart';
 import '../../data/firestore_admin_artist_repository.dart';
 import '../../domain/artist_draft.dart';
 import '../provider/admin_artist_providers.dart';
+import 'app_login_section.dart';
 import 'availability_section.dart';
 import 'profile_photo_field.dart';
 import 'services_editor.dart';
@@ -37,6 +39,7 @@ class _ArtistFormState extends ConsumerState<ArtistForm> {
   late final TextEditingController _name;
   late final TextEditingController _city;
   late final TextEditingController _bio;
+  late final TextEditingController _loginPhone;
   late final TextEditingController _contactPhone;
   late final TextEditingController _instagram;
   late final TextEditingController _notes;
@@ -70,6 +73,9 @@ class _ArtistFormState extends ConsumerState<ArtistForm> {
     _name = TextEditingController(text: artist?.name ?? '');
     _city = TextEditingController(text: artist?.city ?? '');
     _bio = TextEditingController(text: artist?.bio ?? '');
+    _loginPhone = TextEditingController(
+      text: PhoneNumber.toTenDigits(initial?.provider.ownerPhone ?? ''),
+    );
     _contactPhone = TextEditingController(text: details.contactPhone);
     _instagram = TextEditingController(text: details.instagram);
     _notes = TextEditingController(text: details.notes);
@@ -92,6 +98,7 @@ class _ArtistFormState extends ConsumerState<ArtistForm> {
       _name,
       _city,
       _bio,
+      _loginPhone,
       _contactPhone,
       _instagram,
       _notes,
@@ -175,6 +182,7 @@ class _ArtistFormState extends ConsumerState<ArtistForm> {
       commissionRate: double.parse(_commissionPercent.text.trim()) / 100,
       repeatCommissionRate:
           double.parse(_repeatCommissionPercent.text.trim()) / 100,
+      loginPhone: _loginPhone.text.trim(),
       privateDetails: ArtistPrivateDetails(
         contactPhone: _contactPhone.text,
         instagram: _instagram.text,
@@ -271,6 +279,11 @@ class _ArtistFormState extends ConsumerState<ArtistForm> {
                   ),
                   const SizedBox(height: 20),
                   _buildVisibilitySection(),
+                  const SizedBox(height: 20),
+                  AppLoginSection(
+                    phoneController: _loginPhone,
+                    savedProvider: widget.initial?.provider,
+                  ),
                   const SizedBox(height: 20),
                   _buildPrivateSection(),
                   const SizedBox(height: 32),
