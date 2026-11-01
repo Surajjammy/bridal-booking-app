@@ -1,10 +1,15 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-/// Network image with a neutral placeholder. Anything that is not an http(s)
-/// URL (e.g. legacy asset names left in old Firestore documents) shows the
-/// placeholder instead of crashing.
+/// Shows a photo from the network, or one bundled with the app.
+///
+/// An http(s) URL loads from the network with a neutral placeholder. A path
+/// starting with `assets/` loads from the app bundle, which is how demo photos
+/// ship before cloud storage is set up. Anything else (e.g. legacy asset names
+/// left in old Firestore documents) shows the placeholder instead of crashing.
 class AppNetworkImage extends StatelessWidget {
+  static const String _bundlePrefix = 'assets/';
+
   final String url;
   final double? width;
   final double? height;
@@ -20,6 +25,16 @@ class AppNetworkImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (url.startsWith(_bundlePrefix)) {
+      return Image.asset(
+        url,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (_, __, ___) => _Placeholder(width, height),
+      );
+    }
+
     if (!url.startsWith('http')) return _Placeholder(width, height);
 
     return CachedNetworkImage(

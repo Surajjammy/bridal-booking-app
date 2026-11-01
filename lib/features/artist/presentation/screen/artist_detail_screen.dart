@@ -4,7 +4,9 @@ import 'package:makeup_booking_app/core/utils/formatters.dart';
 import 'package:makeup_booking_app/core/widgets/app_network_image.dart';
 import 'package:makeup_booking_app/features/auth/presentation/auth_guard.dart';
 import 'package:makeup_booking_app/features/booking/presentation/screen/booking_screen.dart';
+import 'package:makeup_booking_app/features/portfolio/presentation/portfolio_hero.dart';
 import 'package:makeup_booking_app/features/portfolio/presentation/portfolio_screen.dart';
+import 'package:makeup_booking_app/features/portfolio/presentation/portfolio_viewer_screen.dart';
 import 'package:makeup_booking_app/utils/app_text_styles.dart';
 import 'package:makeup_booking_app/utils/color_resource.dart';
 
@@ -145,12 +147,23 @@ class ArtistDetailScreen extends ConsumerWidget {
                               itemCount: items.length > 6 ? 6 : items.length,
                               separatorBuilder: (_, __) =>
                                   const SizedBox(width: 10),
-                              itemBuilder: (context, i) => ClipRRect(
-                                borderRadius: BorderRadius.circular(14),
-                                child: AppNetworkImage(
-                                  url: items[i].imageUrl,
-                                  width: 120,
-                                  height: 150,
+                              itemBuilder: (context, i) => GestureDetector(
+                                onTap: () => openPortfolioViewer(
+                                  context,
+                                  artistId: artist.id,
+                                  items: items,
+                                  initialIndex: i,
+                                ),
+                                child: Hero(
+                                  tag: PortfolioHero.tag(artist.id, items[i].id),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: AppNetworkImage(
+                                      url: items[i].imageUrl,
+                                      width: 120,
+                                      height: 150,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
