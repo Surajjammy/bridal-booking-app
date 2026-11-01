@@ -31,6 +31,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   DateTime? _date;
   DateTime? _slot;
   bool _submitting = false;
+  String? _addressError;
 
   @override
   void dispose() {
@@ -56,11 +57,19 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     );
   }
 
-  bool get _canSubmit =>
-      _quote != null &&
-      _slot != null &&
-      (!_needsAddress || _addressController.text.trim().isNotEmpty) &&
-      !_submitting;
+  /// What the customer still has to do, in the order the screen asks for it,
+  /// or null when the request can be sent.
+  String? get _missingStep {
+    if (_quote == null) return 'Choose a service.';
+    if (_needsAddress && _addressController.text.trim().isEmpty) {
+      return 'Enter your address so the artist can find you.';
+    }
+    if (_date == null) return 'Choose a date.';
+    if (_slot == null) return 'Choose a time.';
+    return null;
+  }
+
+  void _dismissKeyboard() => FocusManager.instance.primaryFocus?.unfocus();
 
   /// Any change to what is booked changes how long it takes, so a time chosen
   /// earlier may no longer fit: clear it and let the customer pick again.
@@ -72,6 +81,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   }
 
   Future<void> _pickDate() async {
+    _dismissKeyboard();
     final today = ref.read(clockProvider)();
     final picked = await showDatePicker(
       context: context,
@@ -92,7 +102,25 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
 
-    if (quote == null || _slot == null) return;
+    _dismissKeyboard();
+
+    // The button always responds: a disabled button gives no hint why.
+    final missing = _missingStep;
+    if (missing != null || quote == null || _slot == null) {
+      setState(() {
+        _addressError =
+            _needsAddress && _addressController.text.trim().isEmpty
+                ? missing
+                : null;
+      });
+      // Replace, not queue, so repeated taps always show the current hint.
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(missing ?? 'Choose a time.')),
+        );
+      return;
+    }
     if (userId == null) {
       messenger.showSnackBar(
         const SnackBar(content: Text('Please log in to book.')),
@@ -146,6 +174,8 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       appBar: AppBar(title: Text('Book ${artist.name}')),
       body: ListView(
         padding: const EdgeInsets.all(16),
+        // Dragging the page closes the keyboard, so it never covers the form.
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           const _Label('Select service'),
           RadioGroup<ArtistService>(
@@ -210,11 +240,17 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             const _Label('Your address'),
             TextField(
               controller: _addressController,
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => setState(() => _addressError = null),
+              // A tap anywhere else, or the keyboard's Done key, closes it.
+              onTapOutside: (_) => _dismissKeyboard(),
+              onEditingComplete: _dismissKeyboard,
+              textInputAction: TextInputAction.done,
+              keyboardType: TextInputType.streetAddress,
               maxLines: 2,
               style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Where should the artist come?',
+                errorText: _addressError,
               ),
             ),
           ],
@@ -250,7 +286,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: ElevatedButton(
-            onPressed: _canSubmit ? _submit : null,
+            onPressed: _submitting ? null : _submit,
             child: _submitting
                 ? const SizedBox(
                     height: 22,

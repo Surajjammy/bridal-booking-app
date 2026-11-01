@@ -57,6 +57,7 @@ class _RecordingRepository implements BookingRepository {
 Future<_RecordingRepository> _pump(
   WidgetTester tester, {
   Set<DateTime> taken = const {},
+  Artist artist = _artist,
 }) async {
   final repository = _RecordingRepository();
   await tester.binding.setSurfaceSize(const Size(800, 1600));
@@ -73,7 +74,7 @@ Future<_RecordingRepository> _pump(
       ],
       child: MaterialApp(
         theme: AppTheme.dark,
-        home: const BookingScreen(artist: _artist),
+        home: BookingScreen(artist: artist),
       ),
     ),
   );
@@ -151,7 +152,7 @@ void main() {
 
   testWidgets('adding an add-on after picking a time clears the time',
       (tester) async {
-    await _pump(tester);
+    final repository = await _pump(tester);
 
     await tester.tap(find.text('Haircut'));
     await tester.pumpAndSettle();
@@ -165,10 +166,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Total'), findsNothing);
-    final button = tester.widget<ElevatedButton>(
-      find.widgetWithText(ElevatedButton, 'Request Booking'),
-    );
-    expect(button.onPressed, isNull);
+
+    // Nothing is sent without a time, and the screen says what is missing.
+    await tester.tap(find.text('Request Booking'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a time.'), findsOneWidget);
+    expect(repository.request, isNull);
   });
 
   testWidgets('shows a message when the service does not fit that day',
@@ -192,5 +195,110 @@ void main() {
         findsOneWidget);
     final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip));
     expect(chips.where((c) => c.onSelected != null), isEmpty);
+  });
+
+  testWidgets('the button says what is missing instead of staying dead',
+      (tester) async {
+    final repository = await _pump(tester);
+
+    await tester.tap(find.text('Request Booking'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a service.'), findsOneWidget);
+
+    await tester.tap(find.text('Haircut'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Request Booking'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a date.'), findsOneWidget);
+
+    await _chooseToday(tester);
+    await tester.tap(find.text('Request Booking'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a time.'), findsOneWidget);
+    expect(repository.request, isNull);
+  });
+
+  group('home visit', () {
+    final homeArtist = Artist(
+      id: _artist.id,
+      name: _artist.name,
+      bio: '',
+      city: 'Kochi',
+      imageUrl: '',
+      rating: 0,
+      reviewCount: 0,
+      serviceModes: const [ServiceMode.home],
+      isActive: true,
+      services: _artist.services,
+    );
+
+    testWidgets('asks for the address, and sends it once given',
+        (tester) async {
+      final repository = await _pump(tester, artist: homeArtist);
+
+      await tester.tap(find.text('Haircut'));
+      await tester.pumpAndSettle();
+      await _chooseToday(tester);
+      await tester.tap(find.text('10:00 AM'));
+      await tester.pumpAndSettle();
+
+      // Service, date and time are all chosen, but the address is not: the
+      // button explains this and marks the field.
+      await tester.ensureVisible(find.text('Request Booking'));
+      await tester.tap(find.text('Request Booking'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter your address so the artist can find you.'),
+          findsWidgets);
+      expect(repository.request, isNull);
+
+      await tester.enterText(find.byType(TextField), '12 Lake View Road');
+      await tester.pumpAndSettle();
+      // Typing clears the field's error (the snackbar may still be fading).
+      expect(
+        find.descendant(
+          of: find.byType(TextField),
+          matching: find.text('Enter your address so the artist can find you.'),
+        ),
+        findsNothing,
+      );
+
+      await tester.tap(find.text('Request Booking'));
+      await tester.pumpAndSettle();
+      expect(repository.request!.address, '12 Lake View Road');
+    });
+
+    testWidgets('tapping outside the address field closes the keyboard',
+        (tester) async {
+      await _pump(tester, artist: homeArtist);
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus?.hasFocus, isTrue);
+      final focused = FocusManager.instance.primaryFocus;
+
+      await tester.tapAt(const Offset(780, 20));
+      await tester.pump();
+      expect(focused?.hasFocus, isFalse);
+    });
+
+    testWidgets('sending the request closes the keyboard', (tester) async {
+      await _pump(tester, artist: homeArtist);
+
+      await tester.tap(find.text('Haircut'));
+      await tester.pumpAndSettle();
+      await _chooseToday(tester);
+      await tester.tap(find.text('10:00 AM'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '12 Lake View Road');
+      await tester.pump();
+      final focused = FocusManager.instance.primaryFocus;
+      expect(focused?.hasFocus, isTrue);
+
+      await tester.ensureVisible(find.text('Request Booking'));
+      await tester.tap(find.text('Request Booking'));
+      await tester.pumpAndSettle();
+
+      expect(focused?.hasFocus, isFalse);
+    });
   });
 }
