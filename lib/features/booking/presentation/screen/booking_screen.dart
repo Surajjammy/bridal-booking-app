@@ -105,6 +105,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       await ref.read(bookingRepositoryProvider).createBooking(
             BookingRequest(
               userId: userId,
+              customerPhone: ref.read(currentUserPhoneProvider),
               quote: quote,
               address: _needsAddress ? _addressController.text.trim() : null,
               startAt: _slot!,

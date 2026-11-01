@@ -1,10 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:makeup_booking_app/core/constants/firestore_paths.dart';
-import 'package:makeup_booking_app/features/booking/data/booking_slots.dart';
+import 'package:makeup_booking_app/features/booking/data/booking_status_updater.dart';
 import 'package:makeup_booking_app/features/booking/data/model/booking_model.dart';
 import 'package:makeup_booking_app/features/booking/domain/booking.dart';
-import 'package:makeup_booking_app/features/booking/domain/booking_transitions.dart';
 
 import '../domain/admin_booking_repository.dart';
 
@@ -14,10 +13,10 @@ class FirestoreAdminBookingRepository implements AdminBookingRepository {
   static const int _listLimit = 300;
 
   final FirebaseFirestore _firestore;
-  final BookingSlots _slots;
+  final BookingStatusUpdater _statusUpdater;
 
   FirestoreAdminBookingRepository(this._firestore)
-      : _slots = BookingSlots(_firestore);
+      : _statusUpdater = BookingStatusUpdater(_firestore);
 
   CollectionReference<Map<String, dynamic>> get _bookings =>
       _firestore.collection(FirestorePaths.bookings);
@@ -43,29 +42,8 @@ class FirestoreAdminBookingRepository implements AdminBookingRepository {
   }
 
   @override
-  Future<void> changeStatus(Booking booking, BookingStatus to) async {
-    if (!BookingTransitions.isAllowed(booking, to, DateTime.now())) {
-      throw StateError(
-        'A ${booking.status.name} booking cannot become ${to.name}.',
-      );
-    }
-
-    final ref = _bookings.doc(booking.id);
-
-    await _firestore.runTransaction((tx) async {
-      // Reads first: is the booking still as the admin saw it?
-      final current = (await tx.get(ref)).data()?['status'];
-      if (current != booking.status.name) throw const BookingChangedException();
-
-      tx.update(ref, {'status': to.name});
-
-      if (BookingTransitions.freesCalendar(to)) {
-        for (final lock in _slots.refsForBooking(booking)) {
-          tx.delete(lock);
-        }
-      }
-    });
-  }
+  Future<void> changeStatus(Booking booking, BookingStatus to) =>
+      _statusUpdater.changeStatus(booking, to);
 
   @override
   Future<String?> getCustomerPhone(String userId) async {

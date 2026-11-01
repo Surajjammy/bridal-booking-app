@@ -1,7 +1,7 @@
 import 'booking.dart';
 
-/// Which status changes are allowed. One rulebook for the admin panel today
-/// and the artist app later.
+/// Which status changes are allowed. One rulebook for the admin panel and the
+/// artist screens.
 ///
 ///   requested -> confirmed | declined
 ///   confirmed -> completed (once the service has finished) | cancelled
@@ -9,8 +9,8 @@ import 'booking.dart';
 class BookingTransitions {
   BookingTransitions._();
 
-  /// What an admin can do next with [booking] at [now].
-  static List<BookingStatus> adminActions(Booking booking, DateTime now) {
+  /// What an admin or the artist can do next with [booking] at [now].
+  static List<BookingStatus> nextActions(Booking booking, DateTime now) {
     switch (booking.status) {
       case BookingStatus.requested:
         return [
@@ -31,7 +31,7 @@ class BookingTransitions {
   }
 
   static bool isAllowed(Booking booking, BookingStatus to, DateTime now) =>
-      adminActions(booking, now).contains(to);
+      nextActions(booking, now).contains(to);
 
   /// Declining or cancelling gives the artist's time back; the other changes
   /// keep it locked.

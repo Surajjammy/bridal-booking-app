@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:makeup_booking_app/features/artist/presentation/screen/artist_list_screen.dart';
 import 'package:makeup_booking_app/features/auth/presentation/screen/account_screen.dart';
 
-import '../widgets/booking_requests_placeholder.dart';
+import '../widgets/booking_requests_section.dart';
 import '../widgets/managed_artists_section.dart';
 
 /// What a signed-in artist sees first. Artists can still browse the app the
@@ -22,7 +22,7 @@ class ArtistHomeScreen extends StatelessWidget {
         children: const [
           ManagedArtistsSection(),
           SizedBox(height: 8),
-          BookingRequestsPlaceholder(),
+          BookingRequestsSection(),
           SizedBox(height: 24),
           _BrowseAsCustomerButton(),
         ],

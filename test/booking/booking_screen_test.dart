@@ -68,6 +68,7 @@ Future<_RecordingRepository> _pump(
         bookingRepositoryProvider.overrideWithValue(repository),
         clockProvider.overrideWithValue(() => _now),
         currentUserIdProvider.overrideWithValue('user-1'),
+        currentUserPhoneProvider.overrideWithValue('+919000000009'),
         bookedSlotsProvider.overrideWith((ref, query) async => taken),
       ],
       child: MaterialApp(

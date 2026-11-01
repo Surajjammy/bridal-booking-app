@@ -65,12 +65,17 @@ class Booking {
 
 class BookingRequest {
   final String userId;
+
+  /// The customer's verified phone number. Kept in a private subdocument the
+  /// artist can read only once the booking is confirmed.
+  final String customerPhone;
   final BookingQuote quote;
   final String? address;
   final DateTime startAt;
 
   const BookingRequest({
     required this.userId,
+    required this.customerPhone,
     required this.quote,
     required this.address,
     required this.startAt,
@@ -82,4 +87,15 @@ class SlotUnavailableException implements Exception {
 
   @override
   String toString() => 'That time was just booked. Please pick another.';
+}
+
+/// Thrown when a booking was changed by someone else (the customer cancelling,
+/// the artist, an admin) after the person acting on it loaded it.
+class BookingChangedException implements Exception {
+  const BookingChangedException();
+
+  @override
+  String toString() =>
+      'This booking was just changed by someone else. The list has been '
+      'refreshed, please check it and try again.';
 }

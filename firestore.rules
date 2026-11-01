@@ -100,6 +100,24 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // How to reach the customer of a booking. The customer writes it with the
+    // booking (getAfter sees the booking being created in the same batch); the
+    // artist can read it only once the booking is confirmed.
+    match /bookings/{bookingId}/contact/{docId} {
+      allow read: if isAdmin() ||
+        (signedIn() && resource.data.userId == request.auth.uid) ||
+        (isArtistOwner(get(/databases/$(database)/documents/bookings/$(bookingId)).data.artistId) &&
+          get(/databases/$(database)/documents/bookings/$(bookingId)).data.status in ['confirmed', 'completed']);
+
+      allow create: if signedIn() &&
+        docId == 'customer' &&
+        request.resource.data.keys().hasOnly(['userId', 'phone']) &&
+        request.resource.data.userId == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data.userId == request.auth.uid;
+
+      allow update, delete: if false;
+    }
+
     // One document per taken artist+time. Its existence is what prevents
     // double booking; create succeeds only if it does not exist yet.
     match /bookingSlots/{slotId} {

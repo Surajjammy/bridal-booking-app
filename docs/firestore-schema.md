@@ -117,6 +117,20 @@ Status flow: `requested` -> `confirmed` or `declined` (artist). `requested` or
 Commission for a booking is `amount * commissionRate`; the artist's payout is
 the remainder.
 
+## `bookings/{bookingId}/contact/customer`
+How to reach the customer. Written by the customer in the same batch as the
+booking; it is never changed afterwards.
+
+| Field | Type | Notes |
+|---|---|---|
+| userId | string | the customer; must equal the booking's `userId` |
+| phone | string | the customer's verified number, E.164 |
+
+Who can read it: the customer, admins, and the artist **only once the booking
+is `confirmed` or `completed`**. The rule is enforced by Firestore, not just
+hidden in the app. This is why the number is not a field on the booking itself:
+a document is readable whole, so a field could not be held back.
+
 ## `bookingSlots/{artistId}_{yyyyMMddHHmm}`
 The calendar is cut into 30-minute steps (`AppConfig.slotStepMinutes`). A
 booking creates **one lock document per step** from `startAt` until

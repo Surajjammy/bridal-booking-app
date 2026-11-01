@@ -287,6 +287,12 @@ for (const b of bookings) {
     createdAt: addMinutes(new Date(), -90),
   });
 
+  // Where the artist reads the customer's number once the booking is confirmed.
+  await setDoc(`bookings/${b.id}/contact/customer`, {
+    userId: b.userId,
+    phone: customers.find((c) => c.id === b.userId).phone,
+  });
+
   if (!b.locks) continue;
   for (let i = 0; i < steps; i++) {
     const step = addMinutes(b.start, i * STEP_MINUTES);

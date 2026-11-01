@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:makeup_booking_app/features/artist/domain/entity/artist.dart';
 import 'package:makeup_booking_app/features/artist/presentation/provider/artist_provider.dart';
+import 'package:makeup_booking_app/features/artist_home/presentation/provider/artist_booking_providers.dart';
 import 'package:makeup_booking_app/features/artist_home/presentation/provider/managed_artists_provider.dart';
+import 'package:makeup_booking_app/features/booking/domain/booking.dart';
 import 'package:makeup_booking_app/features/auth/domain/entity/artist_user.dart';
 import 'package:makeup_booking_app/features/auth/domain/entity/base_user.dart';
 import 'package:makeup_booking_app/features/auth/domain/entity/customer_user.dart';
@@ -41,6 +43,7 @@ Widget _app({
       currentUserProvider.overrideWith((ref) => user()),
       artistsProvider.overrideWith((ref) async => <Artist>[]),
       managedArtistsProvider.overrideWith((ref) async => managed),
+      artistBookingsProvider.overrideWith((ref) => Stream.value(<Booking>[])),
     ],
     child: const MaterialApp(home: RoleRouter()),
   );
@@ -71,7 +74,7 @@ void main() {
     expect(find.text('Makeup Artists'), findsNothing);
     expect(find.text('Priya Nair'), findsOneWidget);
     expect(find.text('Hidden from customers'), findsOneWidget);
-    expect(find.text('Booking requests will appear here.'), findsOneWidget);
+    expect(find.textContaining('No bookings yet'), findsOneWidget);
   });
 
   testWidgets('an artist can still browse as a customer', (tester) async {

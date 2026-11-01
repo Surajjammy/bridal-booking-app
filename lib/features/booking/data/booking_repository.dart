@@ -1,13 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:makeup_booking_app/core/config/app_config.dart';
 import 'package:makeup_booking_app/core/constants/firestore_paths.dart';
 import 'package:makeup_booking_app/core/utils/formatters.dart';
 
 import '../domain/booking.dart';
-import '../domain/booking_quote.dart';
 import '../domain/slot_math.dart';
 import 'booking_slots.dart';
+import 'model/booking_fields.dart';
 import 'model/booking_model.dart';
+import 'model/customer_contact_model.dart';
 
 class BookingRepository {
   final FirebaseFirestore _firestore;
@@ -22,7 +22,7 @@ class BookingRepository {
   /// query so no composite Firestore index is needed.
   Stream<List<Booking>> watchUserBookings(String userId) {
     return _bookings
-        .where('userId', isEqualTo: userId)
+        .where(BookingFields.userId, isEqualTo: userId)
         .snapshots()
         .map((snapshot) {
       final bookings = snapshot.docs.map(BookingModel.fromDoc).toList()
@@ -36,7 +36,7 @@ class BookingRepository {
     final batch = _firestore.batch();
 
     batch.update(_bookings.doc(booking.id), {
-      'status': BookingStatus.cancelled.name,
+      BookingFields.status: BookingStatus.cancelled.name,
     });
     for (final lock in _slots.refsForBooking(booking)) {
       batch.delete(lock);
@@ -47,23 +47,14 @@ class BookingRepository {
   /// Calendar steps already taken for [artistId] on [day].
   Future<Set<DateTime>> getBookedSlots(String artistId, DateTime day) async {
     final snapshot = await _slots.collection
-        .where('artistId', isEqualTo: artistId)
-        .where('dateKey', isEqualTo: dateKey(day))
+        .where(SlotFields.artistId, isEqualTo: artistId)
+        .where(SlotFields.dateKey, isEqualTo: dateKey(day))
         .get();
 
     return snapshot.docs
-        .map((doc) => (doc.data()['startAt'] as Timestamp).toDate())
+        .map((doc) => (doc.data()[SlotFields.startAt] as Timestamp).toDate())
         .toSet();
   }
-
-  Map<String, dynamic> _itemToMap(BookingItem item) => {
-        'serviceId': item.serviceId,
-        'name': item.name,
-        'price': item.price,
-        'durationMinutes': item.durationMinutes,
-        'quantity': item.quantity,
-        'isAddOn': item.isAddOn,
-      };
 
   /// Creates a `requested` booking and locks every calendar step it needs in
   /// one transaction, so two customers can never overlap on the same artist.
@@ -86,34 +77,24 @@ class BookingRepository {
 
       for (var i = 0; i < steps.length; i++) {
         tx.set(lockRefs[i], {
-          'artistId': artist.id,
-          'bookingId': bookingRef.id,
-          'userId': request.userId,
-          'dateKey': dateKey(steps[i]),
-          'startAt': Timestamp.fromDate(steps[i]),
+          SlotFields.artistId: artist.id,
+          SlotFields.bookingId: bookingRef.id,
+          SlotFields.userId: request.userId,
+          SlotFields.dateKey: dateKey(steps[i]),
+          SlotFields.startAt: Timestamp.fromDate(steps[i]),
         });
       }
 
-      tx.set(bookingRef, {
-        'userId': request.userId,
-        'artistId': artist.id,
-        'artistName': artist.name,
-        'serviceId': quote.mainService.id,
-        'serviceName': quote.summary,
-        'items': quote.items.map(_itemToMap).toList(),
-        'durationMinutes': quote.durationMinutes,
-        'bufferMinutes': quote.bufferMinutes,
-        'mode': quote.mode.name,
-        'address': request.address,
-        'startAt': Timestamp.fromDate(request.startAt),
-        'endAt': Timestamp.fromDate(quote.endAt(request.startAt)),
-        'blockedUntil': Timestamp.fromDate(quote.blockedUntil(request.startAt)),
-        'amount': quote.totalPrice,
-        // Placeholder: money rules move to the server with payments.
-        'commissionRate': AppConfig.commissionRate,
-        'status': BookingStatus.requested.name,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      tx.set(bookingRef, BookingModel.toCreateMap(request));
+      tx.set(
+        bookingRef
+            .collection(FirestorePaths.bookingContact)
+            .doc(FirestorePaths.customerContactDoc),
+        CustomerContactModel.toCreateMap(
+          userId: request.userId,
+          phone: request.customerPhone,
+        ),
+      );
     });
 
     return bookingRef.id;

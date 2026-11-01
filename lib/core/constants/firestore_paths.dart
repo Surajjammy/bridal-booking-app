@@ -11,4 +11,8 @@ class FirestorePaths {
   static const String portfolio = 'portfolio';
   static const String bookings = 'bookings';
   static const String bookingSlots = 'bookingSlots';
+
+  // Subcollection of a booking.
+  static const String bookingContact = 'contact';
+  static const String customerContactDoc = 'customer';
 }

@@ -47,3 +47,10 @@ final currentUserIdProvider = Provider<String?>((ref) {
   if (fromStream.hasValue) return fromStream.value?.uid;
   return ref.read(authRepositoryProvider).currentUserId;
 });
+
+/// The signed-in customer's verified phone number, or empty when unknown.
+final currentUserPhoneProvider = Provider<String>((ref) {
+  final fromStream = ref.watch(authStateProvider);
+  if (fromStream.hasValue) return fromStream.value?.phoneNumber ?? '';
+  return ref.read(authRepositoryProvider).currentUser?.phoneNumber ?? '';
+});
