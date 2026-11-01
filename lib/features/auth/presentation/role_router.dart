@@ -6,9 +6,12 @@ import 'package:makeup_booking_app/features/artist_home/presentation/screen/arti
 
 import '../domain/entity/user_role.dart';
 import 'provider/auth_provider.dart';
+import 'provider/welcome_provider.dart';
+import 'screen/welcome_screen.dart';
 
 /// The app's first screen, chosen by who is signed in: artists get their own
-/// home, everyone else (including people not logged in) browses artists.
+/// home, customers browse artists, and anyone not logged in starts at the
+/// welcome screen.
 class RoleRouter extends ConsumerWidget {
   const RoleRouter({super.key});
 
@@ -26,11 +29,23 @@ class RoleRouter extends ConsumerWidget {
       skipLoadingOnReload: true,
       data: (role) => switch (role) {
         UserRole.artist => const ArtistHomeScreen(),
-        UserRole.customer || null => const ArtistListScreen(),
+        UserRole.customer => const ArtistListScreen(),
+        null => const _LoggedOutHome(),
       },
       loading: () => const _RoleLoading(),
       error: (_, __) => const _RoleError(),
     );
+  }
+}
+
+/// The welcome screen until the visitor chooses to browse, then browsing.
+class _LoggedOutHome extends ConsumerWidget {
+  const _LoggedOutHome();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final browsing = ref.watch(welcomeDismissedProvider);
+    return browsing ? const ArtistListScreen() : const WelcomeScreen();
   }
 }
 

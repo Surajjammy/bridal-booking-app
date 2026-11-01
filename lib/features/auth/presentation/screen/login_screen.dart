@@ -7,13 +7,17 @@ import 'package:makeup_booking_app/utils/app_text_styles.dart';
 import 'package:makeup_booking_app/utils/color_resource.dart';
 
 import '../../data/auth_repository.dart';
+import '../../domain/entity/user_role.dart';
 import '../provider/auth_provider.dart';
 
 enum _Step { phone, otp }
 
-/// Pops with `true` once the user is signed in.
+/// Pops with `true` once the user is signed in. [intent] only changes the
+/// wording: an artist is asked for the number their studio registered.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  final UserRole intent;
+
+  const LoginScreen({super.key, this.intent = UserRole.customer});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -46,6 +50,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool get _phoneValid => RegExp(r'^[6-9]\d{9}$').hasMatch(_phoneController.text);
 
   bool get _otpValid => _otpController.text.length == 6;
+
+  bool get _forArtist => widget.intent == UserRole.artist;
 
   void _startCountdown() {
     _timer?.cancel();
@@ -116,7 +122,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final onOtpStep = _step == _Step.otp;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Log in')),
+      appBar: AppBar(title: Text(_forArtist ? 'Artist log in' : 'Log in')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
@@ -134,7 +140,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             Text(
               onOtpStep
                   ? 'We sent a 6-digit code to $_countryCode ${_phoneController.text}.'
-                  : 'Log in with your mobile number to book an artist.',
+                  : _forArtist
+                      ? 'Log in with the mobile number your studio registered.'
+                      : 'Log in with your mobile number to book an artist.',
               style: AppTextStyles.body,
             ),
             const SizedBox(height: 28),
