@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:makeup_booking_app/core/widgets/app_network_image.dart';
 import 'package:makeup_booking_app/core/widgets/async_states.dart';
 import 'package:makeup_booking_app/features/artist/presentation/provider/artist_provider.dart';
+
+import 'portfolio_viewer_screen.dart';
+import 'widgets/portfolio_tile.dart';
 
 class PortfolioScreen extends ConsumerWidget {
   final String artistId;
@@ -32,53 +34,16 @@ class PortfolioScreen extends ConsumerWidget {
               mainAxisSpacing: 12,
               childAspectRatio: 0.7,
             ),
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    AppNetworkImage(url: item.imageUrl),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black.withValues(alpha: 0.8),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 12,
-                      right: 12,
-                      bottom: 12,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            item.category,
-                            style: const TextStyle(color: Colors.white70),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
+            itemBuilder: (context, index) => PortfolioTile(
+              artistId: artistId,
+              item: items[index],
+              onTap: () => openPortfolioViewer(
+                context,
+                artistId: artistId,
+                items: items,
+                initialIndex: index,
+              ),
+            ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),

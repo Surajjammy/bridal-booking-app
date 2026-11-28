@@ -7,7 +7,7 @@ import 'package:makeup_booking_app/features/booking/domain/booking.dart';
 import 'package:makeup_booking_app/features/booking/domain/booking_transitions.dart';
 
 import '../../../../core/theme/admin_colors.dart';
-import '../../../../core/widgets/confirm_dialog.dart';
+import 'package:makeup_booking_app/core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../provider/admin_booking_providers.dart';
 
@@ -73,7 +73,7 @@ class BookingCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(clockProvider)();
     final busy = ref.watch(bookingAdminControllerProvider).isLoading;
-    final actions = BookingTransitions.adminActions(booking, now);
+    final actions = BookingTransitions.nextActions(booking, now);
 
     final details = _Details(booking: booking);
     final buttons = _Actions(

@@ -1,4 +1,6 @@
+import 'package:makeup_booking_app/core/utils/phone_number.dart';
 import 'package:makeup_booking_app/features/artist/domain/entity/artist.dart';
+import 'package:makeup_booking_app/features/provider/domain/entity/provider_account.dart';
 
 /// Admin-only details about an artist. Stored apart from the public artist
 /// document, so customers can never read them.
@@ -37,6 +39,10 @@ class ArtistDraft {
 
   /// Same, for a customer who has booked this provider before.
   final double repeatCommissionRate;
+
+  /// The 10-digit mobile number the artist signs in to the app with, or empty
+  /// if they have no app login. Signing in with it links them to this artist.
+  final String loginPhone;
   final ArtistPrivateDetails privateDetails;
 
   const ArtistDraft({
@@ -52,6 +58,7 @@ class ArtistDraft {
     required this.travelBufferMinutes,
     required this.commissionRate,
     required this.repeatCommissionRate,
+    this.loginPhone = '',
     required this.privateDetails,
   });
 
@@ -80,19 +87,33 @@ class ArtistDraft {
       travelBufferMinutes: travelBufferMinutes,
     );
   }
+
+  /// The commercial terms and app login that go on the provider record.
+  /// Phase 1 has one individual provider per artist.
+  ProviderAccount toProvider({required String id}) {
+    return ProviderAccount(
+      id: id,
+      name: name.trim(),
+      city: city.trim(),
+      commissionRate: commissionRate,
+      repeatCommissionRate: repeatCommissionRate,
+      ownerPhone: PhoneNumber.toE164(loginPhone) ?? '',
+    );
+  }
 }
 
 /// An existing artist loaded for editing.
 class ArtistEditorData {
   final Artist artist;
   final ArtistPrivateDetails privateDetails;
-  final double commissionRate;
-  final double repeatCommissionRate;
+  final ProviderAccount provider;
 
   const ArtistEditorData({
     required this.artist,
     required this.privateDetails,
-    required this.commissionRate,
-    required this.repeatCommissionRate,
+    required this.provider,
   });
+
+  double get commissionRate => provider.commissionRate;
+  double get repeatCommissionRate => provider.repeatCommissionRate;
 }

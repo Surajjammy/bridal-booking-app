@@ -54,6 +54,9 @@ const artists = [
       },
     ],
     contactPhone: '9876543210',
+    // The number Priya signs in to the app with, which makes her an artist
+    // there. Fictional; it exists only inside the emulator.
+    loginPhone: '+919100000001',
     instagram: 'priya.makeup',
     notes: 'Prefers weekday bookings.',
   },
@@ -167,6 +170,8 @@ for (const a of artists) {
     city: a.city,
     commissionRate: a.commissionRate,
     repeatCommissionRate: a.repeatCommissionRate,
+    ownerPhone: a.loginPhone ?? '',
+    artistIds: [a.id],
     createdAt: now,
     updatedAt: now,
   });
@@ -280,6 +285,12 @@ for (const b of bookings) {
     commissionRate: b.commissionRate,
     status: b.status,
     createdAt: addMinutes(new Date(), -90),
+  });
+
+  // Where the artist reads the customer's number once the booking is confirmed.
+  await setDoc(`bookings/${b.id}/contact/customer`, {
+    userId: b.userId,
+    phone: customers.find((c) => c.id === b.userId).phone,
   });
 
   if (!b.locks) continue;

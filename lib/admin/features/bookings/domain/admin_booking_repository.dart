@@ -1,15 +1,7 @@
 import 'package:makeup_booking_app/features/booking/domain/booking.dart';
 
-/// Thrown when a booking was changed by someone else (the customer cancelling,
-/// another admin) after the admin loaded it.
-class BookingChangedException implements Exception {
-  const BookingChangedException();
-
-  @override
-  String toString() =>
-      'This booking was just changed by someone else. The list has been '
-      'refreshed, please check it and try again.';
-}
+export 'package:makeup_booking_app/features/booking/domain/booking.dart'
+    show BookingChangedException;
 
 abstract class AdminBookingRepository {
   /// The most recent bookings, newest first, kept live.

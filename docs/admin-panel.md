@@ -83,3 +83,6 @@ What an admin may do is decided in one place, `BookingTransitions`:
 step is deleted) in the same transaction as the status change, after asking for
 confirmation. The change also re-checks that nobody else (for example the
 customer cancelling) changed the booking first, and says so if they did.
+
+## App login
+Each artist form has an **App login** section. Enter the 10-digit mobile number the artist signs in with; the app then opens in artist mode for them. The status line shows whether they have signed in yet. A number can belong to one artist only. Changing it unlinks the old account.

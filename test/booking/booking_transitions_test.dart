@@ -30,10 +30,10 @@ Booking _booking(
 }
 
 void main() {
-  group('BookingTransitions.adminActions', () {
+  group('BookingTransitions.nextActions', () {
     test('a future request can be confirmed or declined', () {
       expect(
-        BookingTransitions.adminActions(_booking(BookingStatus.requested), _now),
+        BookingTransitions.nextActions(_booking(BookingStatus.requested), _now),
         [BookingStatus.confirmed, BookingStatus.declined],
       );
     });
@@ -44,7 +44,7 @@ void main() {
         startsIn: const Duration(days: -1),
       );
       expect(
-        BookingTransitions.adminActions(stale, _now),
+        BookingTransitions.nextActions(stale, _now),
         [BookingStatus.declined],
       );
     });
@@ -53,7 +53,7 @@ void main() {
         () {
       final upcoming = _booking(BookingStatus.confirmed);
       expect(
-        BookingTransitions.adminActions(upcoming, _now),
+        BookingTransitions.nextActions(upcoming, _now),
         [BookingStatus.cancelled],
       );
 
@@ -62,7 +62,7 @@ void main() {
         startsIn: const Duration(hours: -5),
       );
       expect(
-        BookingTransitions.adminActions(finished, _now),
+        BookingTransitions.nextActions(finished, _now),
         [BookingStatus.completed, BookingStatus.cancelled],
       );
     });
@@ -73,7 +73,7 @@ void main() {
         BookingStatus.cancelled,
         BookingStatus.completed,
       ]) {
-        expect(BookingTransitions.adminActions(_booking(status), _now), isEmpty);
+        expect(BookingTransitions.nextActions(_booking(status), _now), isEmpty);
       }
     });
 

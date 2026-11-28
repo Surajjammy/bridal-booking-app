@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:makeup_booking_app/core/constants/firestore_paths.dart';
+
+import 'model/user_model.dart';
 
 class AuthFailure implements Exception {
   final String message;
@@ -75,13 +78,10 @@ class AuthRepository {
 
   /// Creates `users/{uid}` on first login; later logins leave it untouched.
   Future<void> _ensureProfile(User user) async {
-    final ref = _firestore.collection('users').doc(user.uid);
+    final ref = _firestore.collection(FirestorePaths.users).doc(user.uid);
     final snapshot = await ref.get();
     if (snapshot.exists) return;
-    await ref.set({
-      'phone': user.phoneNumber,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+    await ref.set(UserModel.toCreateMap(phoneNumber: user.phoneNumber));
   }
 
   String _message(FirebaseAuthException e) {

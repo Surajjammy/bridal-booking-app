@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../theme/admin_colors.dart';
-
-/// Asks the admin to confirm something that cannot easily be undone. Returns
-/// true only if they chose the confirm button.
+/// Asks the user to confirm something that cannot easily be undone. Returns
+/// true only if they chose the confirm button. Shared by the admin panel and
+/// the artist screens; colours come from the active [Theme].
 Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
@@ -27,7 +26,9 @@ Future<bool> showConfirmDialog(
         ),
         FilledButton(
           style: destructive
-              ? FilledButton.styleFrom(backgroundColor: AdminColors.danger)
+              ? FilledButton.styleFrom(
+                  backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                )
               : null,
           onPressed: () => Navigator.pop(dialogContext, true),
           child: Text(confirmLabel),

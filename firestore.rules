@@ -40,9 +40,20 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid;
     }
 
-    // Business records (commission, owner). Admin only.
+    // Business records (commission, login). Managed by admins.
     match /providers/{providerId} {
-      allow read, write: if isAdmin();
+      // Admins manage providers. An artist finds their own record by the login
+      // number the admin entered (their verified phone number) and may read it.
+      allow read: if isAdmin() ||
+        (signedIn() && resource.data.ownerPhone == request.auth.token.phone_number);
+      allow write: if isAdmin();
+
+      // First sign-in: the owner of that number links their account, and may
+      // change nothing else.
+      allow update: if signedIn() &&
+        resource.data.ownerPhone == request.auth.token.phone_number &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerUid']) &&
+        request.resource.data.ownerUid == request.auth.uid;
     }
 
     // Admin-only artist details (contact, notes). Never readable by customers.
@@ -52,7 +63,10 @@ service cloud.firestore {
 
     // Public catalogue. Customers can only list artists that are active.
     match /artists/{artistId} {
-      allow read: if isAdmin() || resource.data.isActive == true;
+      // Customers see active artists; an artist also sees their own profile
+      // when it is hidden.
+      allow read: if isAdmin() || resource.data.isActive == true ||
+        isArtistOwner(artistId);
       allow write: if isAdmin();
 
       match /portfolio/{itemId} {
@@ -84,6 +98,24 @@ service cloud.firestore {
         );
 
       allow delete: if isAdmin();
+    }
+
+    // How to reach the customer of a booking. The customer writes it with the
+    // booking (getAfter sees the booking being created in the same batch); the
+    // artist can read it only once the booking is confirmed.
+    match /bookings/{bookingId}/contact/{docId} {
+      allow read: if isAdmin() ||
+        (signedIn() && resource.data.userId == request.auth.uid) ||
+        (isArtistOwner(get(/databases/$(database)/documents/bookings/$(bookingId)).data.artistId) &&
+          get(/databases/$(database)/documents/bookings/$(bookingId)).data.status in ['confirmed', 'completed']);
+
+      allow create: if signedIn() &&
+        docId == 'customer' &&
+        request.resource.data.keys().hasOnly(['userId', 'phone']) &&
+        request.resource.data.userId == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data.userId == request.auth.uid;
+
+      allow update, delete: if false;
     }
 
     // One document per taken artist+time. Its existence is what prevents

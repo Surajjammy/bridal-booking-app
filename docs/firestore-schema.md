@@ -66,7 +66,9 @@ Phase 1 creates one provider per individual artist, automatically. Salons
 | name, city | string | kept in sync with the artist for individuals |
 | commissionRate | number | platform share of a customer's first booking with this provider, 0.15 = 15% |
 | repeatCommissionRate | number | lower share when the customer has booked this provider before (default 0.05), so regulars stay on the app. Never above `commissionRate`. Not yet applied to bookings: the booking still copies the default from `AppConfig`; per-provider and repeat rates need server-side logic once payments exist, because a client must not choose its own commission. |
-| ownerUid | string? | Auth uid allowed to manage this provider's bookings |
+| ownerPhone | string | E.164 login number (+91...) the admin enters. The app role is derived from it: a verified sign-in with this number makes the user an artist. Empty = no app login. |
+| ownerUid | string? | Auth uid of whoever signed in with `ownerPhone`. Set by the app on first login (rules allow only this one-field update, and only when the verified token phone equals `ownerPhone`). Cleared by the admin when the number changes. |
+| artistIds | array | ids of the `artists` docs this provider runs; the artist home screen loads them |
 | createdAt, updatedAt | timestamp | |
 
 ## `artistPrivate/{artistId}`
@@ -114,6 +116,20 @@ Status flow: `requested` -> `confirmed` or `declined` (artist). `requested` or
 
 Commission for a booking is `amount * commissionRate`; the artist's payout is
 the remainder.
+
+## `bookings/{bookingId}/contact/customer`
+How to reach the customer. Written by the customer in the same batch as the
+booking; it is never changed afterwards.
+
+| Field | Type | Notes |
+|---|---|---|
+| userId | string | the customer; must equal the booking's `userId` |
+| phone | string | the customer's verified number, E.164 |
+
+Who can read it: the customer, admins, and the artist **only once the booking
+is `confirmed` or `completed`**. The rule is enforced by Firestore, not just
+hidden in the app. This is why the number is not a field on the booking itself:
+a document is readable whole, so a field could not be held back.
 
 ## `bookingSlots/{artistId}_{yyyyMMddHHmm}`
 The calendar is cut into 30-minute steps (`AppConfig.slotStepMinutes`). A
