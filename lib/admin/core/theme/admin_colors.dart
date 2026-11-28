@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Colour tokens for the admin panel. Change a value here and the whole
 /// panel follows; nothing else hardcodes a colour.

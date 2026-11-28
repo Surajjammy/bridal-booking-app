@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:makeup_booking_app/features/artist/presentation/screen/artist_list_screen.dart';
 import 'package:makeup_booking_app/features/auth/presentation/screen/account_screen.dart';
 
