@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:makeup_booking_app/utils/color_resource.dart';
 
 class AppTextStyles {

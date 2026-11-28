@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Plum and gold: a deep plum-black background, a raspberry-rose for the things
 /// to tap, champagne gold for prices and stars, and warm cream for text.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:makeup_booking_app/core/widgets/async_states.dart';
 import 'package:makeup_booking_app/features/artist/presentation/provider/artist_provider.dart';

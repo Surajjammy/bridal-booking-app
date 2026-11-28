@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Asks the user to confirm something that cannot easily be undone. Returns
 /// true only if they chose the confirm button. Shared by the admin panel and
